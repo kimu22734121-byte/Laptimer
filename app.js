@@ -449,13 +449,16 @@ if (synth) {
   if ('onvoiceschanged' in synth) synth.onvoiceschanged = pickVoice;
 }
 
-// 読み上げ用の文章：12.34秒 →「12秒34」、65.4秒 →「1分05秒40」
+// 秒より下は数字を1つずつ読む（3.45秒 →「3秒 よんごー」、3.05秒 →「3秒 ゼロごー」）
+const DIGIT_YOMI = ['ゼロ', 'いち', 'にー', 'さん', 'よん', 'ごー', 'ろく', 'なな', 'はち', 'きゅう'];
+
+// 読み上げ用の文章：12.34秒 →「12秒 さんよん」、65.40秒 →「1分5秒 よんゼロ」
 function speechTime(ms) {
   const cs = Math.round(ms / 10);
   const m = Math.floor(cs / 6000);
   const sec = Math.floor((cs % 6000) / 100);
-  const c = String(cs % 100).padStart(2, '0');
-  return m > 0 ? `${m}分${String(sec).padStart(2, '0')}秒${c}` : `${sec}秒${c}`;
+  const frac = String(cs % 100).padStart(2, '0').split('').map((d) => DIGIT_YOMI[d]).join('');
+  return m > 0 ? `${m}分${sec}秒 ${frac}` : `${sec}秒 ${frac}`;
 }
 
 function speakLap(no, ms, isBest) {

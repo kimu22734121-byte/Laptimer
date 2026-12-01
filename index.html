@@ -9,10 +9,14 @@
   <title>マイコンカー ラップタイマー</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2026.12.01-3">
 </head>
 <body>
 <div class="app">
+  <div class="update-bar" id="updateBar" hidden>
+    <span>新しいバージョンがあります</span>
+    <button class="btn small primary" id="btnUpdate" type="button">更新する</button>
+  </div>
   <div class="col-side">
   <header class="timer">
     <div class="status" id="status">カメラ停止中</div>
@@ -106,6 +110,7 @@
         <button id="btnCopy" class="btn small">記録をコピー</button>
       </div>
       <p class="hint">誤検知する場合は感度の数値を上げる／しきい値を上げてください。検知しない場合は下げてください。ラインはコースの幅だけを横切るよう短めに引くと安定します。</p>
+      <p class="hint version">バージョン <span id="appVersion"></span></p>
     </details>
   </div>
 
@@ -118,6 +123,6 @@
   </div>
 </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=2026.12.01-3"></script>
 </body>
 </html>

@@ -1,5 +1,8 @@
 'use strict';
 
+// 更新時はこの値・version.json・index.html の ?v= を同じ値に変える
+const APP_VERSION = '2026.12.01-3';
+
 /* =========================================================
  * マイコンカー ラップタイマー
  *  - カメラ映像上の計測ラインの輝度変化で通過を検知
@@ -806,6 +809,30 @@ $('#btnCopy').addEventListener('click', async () => {
     prompt('コピーしてください', text);
   }
 });
+
+/* ---------------- 更新チェック ---------------- */
+// GitHub Pages はファイルを最大10分キャッシュするため、新しい版が公開されたら知らせる
+async function checkUpdate() {
+  try {
+    const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const { version } = await res.json();
+    if (version && version !== APP_VERSION) $('#updateBar').hidden = false;
+  } catch (_) { /* オフラインなど */ }
+}
+$('#btnUpdate').addEventListener('click', () => {
+  // 計測中なら確認する
+  if (state.phase === 'timing' && !confirm('計測中です。更新すると計測が止まります（記録は残ります）。更新しますか？')) return;
+  const url = new URL(location.href);
+  url.searchParams.set('v', Date.now());
+  location.replace(url.toString());
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkUpdate();
+});
+$('#appVersion').textContent = APP_VERSION;
+checkUpdate();
+setInterval(checkUpdate, 5 * 60 * 1000);
 
 /* ---------------- 初期化 ---------------- */
 renderLaps(false);

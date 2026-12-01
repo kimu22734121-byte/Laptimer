@@ -83,6 +83,18 @@
         <input type="range" id="thick" min="1" max="9" step="2">
       </label>
       <div class="row toggles">
+        <label><input type="checkbox" id="speech"> タイム読み上げ</label>
+        <label><input type="checkbox" id="speakLapNo"> ラップ番号も読む</label>
+      </div>
+      <label class="row">
+        <span>読み上げ速度</span>
+        <span class="value">×<output id="speechRateOut"></output></span>
+        <input type="range" id="speechRate" min="0.8" max="2" step="0.1">
+      </label>
+      <div class="row buttons">
+        <button id="btnSpeechTest" class="btn small" type="button">読み上げテスト</button>
+      </div>
+      <div class="row toggles">
         <label><input type="checkbox" id="sound"> 通過音</label>
         <label><input type="checkbox" id="vibrate"> バイブ</label>
         <label><input type="checkbox" id="lockLine"> ライン固定</label>

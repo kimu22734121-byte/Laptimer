@@ -40,6 +40,9 @@ const DEFAULTS = {
   cooldown: 1,       // 検知後に再検知しない秒数
   thickness: 3,      // ラインの太さ（解析画素）
   sound: true,
+  speech: true,      // タイム読み上げ
+  speakLapNo: true,  // ラップ番号も読み上げる
+  speechRate: 1.3,   // 読み上げ速度
   vibrate: true,
   lockLine: false,
   facing: 'environment',
@@ -411,6 +414,7 @@ function onCross(t) {
     state.lapStart = t;
     setPhase('timing');
     feedback(true);
+    speak('スタート');
   } else if (state.phase === 'timing') {
     const lap = t - state.lapStart;
     state.lapStart = t;
@@ -418,6 +422,8 @@ function onCross(t) {
     saveJSON('laptimer.laps', { list: state.laps });
     renderLaps(true);
     feedback(false);
+    const isBest = state.laps.length > 1 && lap <= Math.min(...state.laps);
+    speakLap(state.laps.length, lap, isBest);
   }
   updateStatus();
 }
@@ -429,7 +435,60 @@ function feedback(isStart) {
   if (settings.sound) beep(isStart ? 1320 : 880, isStart ? 0.25 : 0.15);
 }
 
+/* ---------------- タイム読み上げ ---------------- */
+const synth = window.speechSynthesis || null;
+let jaVoice = null;
+function pickVoice() {
+  if (!synth) return;
+  const voices = synth.getVoices();
+  jaVoice = voices.find((v) => /^ja(-|_|$)/i.test(v.lang) && v.localService)
+         || voices.find((v) => /^ja(-|_|$)/i.test(v.lang)) || null;
+}
+if (synth) {
+  pickVoice();
+  if ('onvoiceschanged' in synth) synth.onvoiceschanged = pickVoice;
+}
+
+// 読み上げ用の文章：12.34秒 →「12秒34」、65.4秒 →「1分05秒40」
+function speechTime(ms) {
+  const cs = Math.round(ms / 10);
+  const m = Math.floor(cs / 6000);
+  const sec = Math.floor((cs % 6000) / 100);
+  const c = String(cs % 100).padStart(2, '0');
+  return m > 0 ? `${m}分${String(sec).padStart(2, '0')}秒${c}` : `${sec}秒${c}`;
+}
+
+function speakLap(no, ms, isBest) {
+  let text = speechTime(ms);
+  if (settings.speakLapNo) text = `ラップ${no}、${text}`;
+  if (isBest) text += '、ベスト';
+  speak(text);
+}
+
+// 読み上げ中でも、新しい通過があれば前の読み上げを止めてすぐ次を読む
+function speak(text) {
+  if (!synth || !settings.speech) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP';
+  if (jaVoice) u.voice = jaVoice;
+  u.rate = settings.speechRate;
+  u.volume = 1;
+  synth.speak(u);
+}
+
+// iPhone/iPad ではタップ操作の中で一度読み上げを呼ばないと声が出ないため、空の読み上げで有効化
+let speechUnlocked = false;
+function unlockSpeech() {
+  if (!synth || speechUnlocked) return;
+  speechUnlocked = true;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  synth.speak(u);
+}
+
 function ensureAudio() {
+  unlockSpeech();
   if (!state.audio) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) state.audio = new AC();
@@ -646,6 +705,7 @@ bindRange('sens', 'sensitivity', 'sensOut');
 bindRange('thr', 'threshold', 'thrOut');
 bindRange('cool', 'cooldown', 'coolOut', (v) => Number(v).toFixed(1));
 bindRange('thick', 'thickness', 'thickOut');
+bindRange('speechRate', 'speechRate', 'speechRateOut', (v) => Number(v).toFixed(1));
 
 function bindCheck(id, key, onChange) {
   const input = $('#' + id);
@@ -658,6 +718,15 @@ function bindCheck(id, key, onChange) {
 }
 bindCheck('sound', 'sound', ensureAudio);
 bindCheck('vibrate', 'vibrate');
+bindCheck('speech', 'speech', () => { ensureAudio(); if (settings.speech) speak('読み上げオン'); else if (synth) synth.cancel(); });
+bindCheck('speakLapNo', 'speakLapNo');
+$('#btnSpeechTest').addEventListener('click', () => {
+  ensureAudio();
+  const prev = settings.speech;
+  settings.speech = true;
+  speakLap(state.laps.length + 1, 12345, false);
+  settings.speech = prev;
+});
 bindCheck('lockLine', 'lockLine', drawOverlay);
 
 /* ---------------- ボタン ---------------- */
